@@ -3,13 +3,14 @@ package main
 import (
     "fmt"
     "net"
+    "sync"
 )
 
-func escanearPuerto(host string, puerto int) {
+func escanearPuerto(host string, puerto int, wg *sync.WaitGroup) {
+    defer wg.Done()
     direccion := fmt.Sprintf("%s:%d", host, puerto)
     conn, err := net.Dial("tcp", direccion)
     if err != nil {
-        fmt.Printf("Puerto %d: cerrado\n", puerto)
         return
     }
     conn.Close()
@@ -25,7 +26,13 @@ func main() {
 
     fmt.Println("Escaneando:", host)
 
-    for puerto := 1; puerto <= 100; puerto++ {
-        escanearPuerto(host, puerto)
+    var wg sync.WaitGroup
+
+    for puerto := 1; puerto <= 1024; puerto++ {
+        wg.Add(1)
+        go escanearPuerto(host, puerto, &wg)
     }
+
+    wg.Wait()
+    fmt.Println("Escaneo completado.")
 }
